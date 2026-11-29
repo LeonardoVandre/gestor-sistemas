@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Testando Minha API Google</title>
+  <style>
+    /* Estilização básica (CSS) para centralizar e deixar o visual limpo */
+    body { font-family: sans-serif; max-width: 450px; margin: 40px auto; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
+    button { background: #1a73e8; color: white; border: none; cursor: pointer; font-weight: bold; }
+    .btn-secundario { background: #5f6368; }
+    
+    /* Remove as bolinhas padrão da lista e estiliza cada item como um cartão */
+    ul { list-style: none; padding: 0; }
+    li { 
+      background: #f1f3f4; 
+      color: #202124; /* Garante leitura mesmo se o navegador estiver em modo escuro */
+      margin: 6px 0; 
+      padding: 10px; 
+      border-radius: 4px; 
+      display: flex; 
+      justify-content: space-between; /* Joga o nome para a esquerda e o status para a direita */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SEÇÃO 1: FORMULÁRIO DE CADASTRO (ENVIO / POST) -->
+  <h2>Cadastrar Novo Sistema</h2>
+  
+  <!-- Campo de texto onde o usuário digita o nome -->
+  <input type="text" id="nome" placeholder="Nome do sistema (ex: App Financeiro)" required>
+  
+  <!-- Caixa de seleção com opções pré-definidas -->
+  <select id="status">
+    <option value="Em Desenvolvimento">Em Desenvolvimento</option>
+    <option value="Concluído">Concluído</option>
+    <option value="Ideia">Ideia</option>
+  </select>
+  
+  <!-- Botão que dispara a função JavaScript enviarDados() ao ser clicado -->
+  <button onclick="enviarDados()">Salvar na Planilha</button>
+  
+  <!-- Parágrafo vazio que receberá mensagens de feedback (ex: "Enviado!") -->
+  <p id="resposta"></p>
+
+  <hr>
+
+  <!-- SEÇÃO 2: EXIBIÇÃO DOS DADOS (LEITURA / GET) -->
+  <h3>Sistemas Salvos na Planilha</h3>
+  
+  <!-- Botão manual caso o usuário queira forçar uma atualização -->
+  <button class="btn-secundario" onclick="carregarDados()">Atualizar Lista</button>
+  
+  <!-- Lista não ordenada vazia onde o JavaScript vai injetar os itens vindos do Google -->
+  <ul id="lista-sistemas"></ul>
+
+  <script>
+    // 1. CONSTANTE DA API: Guarda o endereço público do seu Apps Script (/exec)
+    const URL_API = "https://script.google.com/macros/s/AKfycbz0OzEYqKb3x3QAmU9tEdpLUzfwyuzoBvXchuG8uaGNYjJ3oci1jaLu5edyZYaUPYNe/exec";
+
+    // 2. FUNÇÃO DE ENVIO (CREATE / POST): Pega o que foi digitado e manda para a planilha
+    // A palavra "async" avisa ao navegador que essa função faz operações que demoram (rede/internet)
+    async function enviarDados() {
+      // Captura os valores atuais dos campos HTML pelo ID
+      const nome = document.getElementById("nome").value;
+      const status = document.getElementById("status").value;
+      const msg = document.getElementById("resposta");
+
+      // Validação simples: impede enviar se o campo nome estiver vazio
+      if (!nome) return alert("Digite o nome do sistema!");
+      
+      msg.innerText = "Enviando para o Google...";
+
+      // "await" faz o código esperar a requisição terminar antes de ir para a próxima linha
+      await fetch(URL_API, {
+        method: "POST", // Método HTTP usado para enviar/criar dados
+        mode: "no-cors", // Evita bloqueio de segurança do navegador ao enviar POST para o Google
+        headers: { "Content-Type": "application/json" }, // Avisa que estamos mandando texto em formato JSON
+        body: JSON.stringify({ nome: nome, status: status }) // Converte o objeto JS em texto JSON
+      });
+
+      // Feedback visual e limpeza do campo de texto
+      msg.innerText = "✅ Enviado!";
+      document.getElementById("nome").value = "";
+
+      // Aguarda 1,5 segundo (1500ms) para dar tempo da planilha salvar e recarrega a lista na tela
+      setTimeout(carregarDados, 1500);
+    }
+
+    // 3. FUNÇÃO DE LEITURA (READ / GET): Busca todas as linhas da planilha e desenha na tela
+    async function carregarDados() {
+      const ul = document.getElementById("lista-sistemas");
+      ul.innerHTML = "<li>Carregando dados da planilha...</li>";
+
+      // O bloco "try / catch" protege o código: se der erro de internet ou URL, cai no "catch" sem travar
+      try {
+        // Faz uma requisição GET. O "redirect: follow" é essencial porque o Google redireciona a resposta
+        const resposta = await fetch(URL_API, { 
+          method: "GET", 
+          redirect: "follow" 
+        });
+
+        // Converte a resposta bruta da internet em uma lista (Array) de objetos JavaScript
+        const dados = await resposta.json();
+
+        // Limpa o texto "Carregando..." da tela
+        ul.innerHTML = "";
+
+        // Se a planilha estiver vazia, avisa o usuário e encerra a função ("return")
+        if (dados.length === 0) {
+          ul.innerHTML = "<li>Nenhum sistema cadastrado ainda.</li>";
+          return;
+        }
+
+        // Percorre cada linha que veio da planilha ("forEach") e cria um item <li> no HTML
+        dados.forEach(item => {
+          ul.innerHTML += `<li><strong>${item.nome}</strong> <span>${item.status}</span></li>`;
+        });
+
+      } catch (erro) {
+        // Se algo falhar (ex: sem internet ou erro de CORS), mostra o motivo exato na tela em vermelho
+        ul.innerHTML = `<li style="color: #d93025;">Erro ao carregar: ${erro.message}</li>`;
+        console.error("Detalhe técnico do erro:", erro); // Também registra no F12 do navegador
+      }
+    }
+
+    // 4. EXECUÇÃO INICIAL: Chama a função de leitura automaticamente assim que a página abre
+    carregarDados();
+  </script>
+
+</body>
+</html>
+
