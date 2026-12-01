@@ -22,11 +22,12 @@
       font-size: 12px; font-weight: bold; width: fit-content; 
     }
     /* Cores dos status */
-    .st-concluido  { background: #1e8e3e; color: #ffffff; }
-    .st-agendado   { background: #1a73e8; color: #ffffff; }
-    .st-aberto     { background: #f97316; color: #ffffff; }
-    .st-progresso  { background: #facc15; color: #202124; }
-    .st-cancelado  { background: #d93025; color: #ffffff; }
+    .st-concluido  { background-color: #1e8e3e !important; color: #ffffff !important; }
+    .st-agendado   { background-color: #1a73e8 !important; color: #ffffff !important; }
+    .st-aberto     { background-color: #f97316 !important; color: #ffffff !important; }
+    .st-progresso  { background-color: #facc15 !important; color: #202124 !important; }
+    .st-cancelado  { background-color: #d93025 !important; color: #ffffff !important; }
+
 
     .acoes { display: flex; align-items: center; gap: 6px; }
     .acoes select { padding: 6px; margin: 0; width: auto; }
@@ -150,16 +151,22 @@
         const opcoesStatus = ["Em aberto", "Em progresso", "Agendado", "Concluído", "Cancelado"];
 
         dados.forEach(item => {
+           // 1. Descobre qual é a classe de cor para o status atual
+           const classeCor = obterClasseCor(item.status);
           // Monta as opções do seletor marcando o status atual como "selected"
           const optionsHtml = opcoesStatus.map(st => 
             `<option value="${st}" ${item.status === st ? "selected" : ""}>${st}</option>`
           ).join("");
 
+          // 2. Aplica a classeCor na etiqueta (.badge) e no seletor (<select>)
           ul.innerHTML += `
-            <li>
-              <strong>${item.nome}</strong>
+           <li>
+              <div class="info">
+                <strong>${item.nome}</strong>
+                <span class="badge ${classeCor}">${item.status}</span>
+              </div>
               <div class="acoes">
-                <select onchange="atualizarStatus(${item.linha}, this.value)">
+                <select class="${classeCor}" onchange="atualizarStatus(${item.linha}, this.value)">
                   ${optionsHtml}
                 </select>
                 <button class="btn-excluir" onclick="excluirChamado(${item.linha}, '${item.nome}')">Excluir</button>
