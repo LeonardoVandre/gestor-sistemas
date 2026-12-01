@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Gestor de Sistemas Seguro (V2)</title>
+  <title>Help Desk - Chamados de Serviço (V2)</title>
   <style>
     body { font-family: sans-serif; max-width: 450px; margin: 40px auto; }
     input, select, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
@@ -14,20 +14,22 @@
 </head>
 <body>
 
-  <h2>Cadastrar Novo Sistema (V2 Segura)</h2>
+  <h2>Abrir Chamado de Serviço (V2 Segura)</h2>
   
-  <input type="text" id="nome" placeholder="Nome do sistema (ex: App Financeiro)" required>
+  <input type="text" id="nome" placeholder="Descrição do chamado (ex: Troca de fonte PC 04)" required>
   
   <select id="status">
-    <option value="Em Desenvolvimento">Em Desenvolvimento</option>
+    <option value="Em aberto">Em aberto</option>
+    <option value="Em progresso">Em progresso</option>
+    <option value="Agendado">Agendado</option>
     <option value="Concluído">Concluído</option>
-    <option value="Ideia">Ideia</option>
+    <option value="Cancelado">Cancelado</option>
   </select>
 
   <!-- Campo de senha que será validado pelo Token no Apps Script -->
   <input type="password" id="token" placeholder="Chave de segurança (Token)" required>
   
-  <button onclick="enviarDados()">Salvar na Planilha</button>
+  <button onclick="enviarDados()">Registrar Chamado</button>
   <p id="resposta"></p>
 
   <hr>
@@ -46,7 +48,7 @@
       const token = document.getElementById("token").value;
       const msg = document.getElementById("resposta");
 
-      if (!nome || !token) return alert("Preencha o nome do sistema e a chave de segurança!");
+      if (!nome || !token) return alert("Preencha a descrição do chamado e a chave de segurança!");
       
       msg.innerText = "Validando e enviando...";
 
@@ -57,14 +59,14 @@
         body: JSON.stringify({ nome: nome, status: status, token: token })
       });
 
-      msg.innerText = "✅ Enviado! Se a chave estiver correta, aparecerá abaixo.";
+      msg.innerText = "✅ Chamado processado! Se a chave estiver correta, aparecerá abaixo.";
       document.getElementById("nome").value = "";
       setTimeout(carregarDados, 1500);
     }
 
     async function carregarDados() {
       const ul = document.getElementById("lista-sistemas");
-      ul.innerHTML = "<li>Carregando dados da planilha...</li>";
+      ul.innerHTML = "<li>Carregando chamados...</li>";
 
       try {
         const resposta = await fetch(URL_API, { method: "GET", redirect: "follow" });
@@ -72,7 +74,7 @@
 
         ul.innerHTML = "";
         if (dados.length === 0) {
-          ul.innerHTML = "<li>Nenhum sistema cadastrado ainda.</li>";
+          ul.innerHTML = "<li>Nenhum chamado registrado ainda.</li>";
           return;
         }
 
