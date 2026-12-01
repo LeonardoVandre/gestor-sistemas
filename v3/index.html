@@ -13,7 +13,21 @@
     li { 
       background: #f1f3f4; color: #202124; margin: 8px 0; padding: 12px; 
       border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      border-left: 6px solid #ccc;
     }
+    /* Aqui ele pega as cores de cada Status*/
+    .info { display: flex; flex-direction: column; gap: 4px; }
+    .badge { 
+      display: inline-block; padding: 3px 8px; border-radius: 12px; 
+      font-size: 12px; font-weight: bold; width: fit-content; 
+    }
+    /* Cores dos status */
+    .st-concluido  { background: #1e8e3e; color: #ffffff; }
+    .st-agendado   { background: #1a73e8; color: #ffffff; }
+    .st-aberto     { background: #f97316; color: #ffffff; }
+    .st-progresso  { background: #facc15; color: #202124; }
+    .st-cancelado  { background: #d93025; color: #ffffff; }
+
     .acoes { display: flex; align-items: center; gap: 6px; }
     .acoes select { padding: 6px; margin: 0; width: auto; }
     .btn-excluir { background: #d93025; padding: 6px 10px; margin: 0; }
@@ -50,6 +64,18 @@
     // COLE A NOVA URL /exec DA PLANILHA "Teste Dev v3" AQUI:
     const URL_API = "https://script.google.com/macros/s/AKfycbzyuS1IiX9zEcg6etcWStRo6prAvPCwKyILy29zmBeE2fgnAL1__db6jT01eGqOM0p2Cw/exec";
 
+      // Mapeia cada status para sua classe CSS de cor
+    function obterClasseCor(status) {
+      const mapa = {
+        "Concluído": "st-concluido",
+        "Agendado": "st-agendado",
+        "Em aberto": "st-aberto",
+        "Em progresso": "st-progresso",
+        "Cancelado": "st-cancelado"
+      };
+      return mapa[status] || "st-aberto";
+    }
+    
     // Função auxiliar para enviar qualquer ação (criar, atualizar, excluir)
     async function enviarRequisicao(payload, mensagemFeedback) {
       const token = document.getElementById("token").value;
