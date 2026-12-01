@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Help Desk CRUD Completo (V3)</title>
+  <style>
+    body { font-family: sans-serif; max-width: 550px; margin: 40px auto; }
+    input, select, button { padding: 10px; margin: 6px 0; box-sizing: border-box; }
+    .form-box input, .form-box select, .form-box button { width: 100%; }
+    button { background: #1a73e8; color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; }
+    .btn-secundario { background: #5f6368; width: 100%; }
+    ul { list-style: none; padding: 0; }
+    li { 
+      background: #f1f3f4; color: #202124; margin: 8px 0; padding: 12px; 
+      border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .acoes { display: flex; align-items: center; gap: 6px; }
+    .acoes select { padding: 6px; margin: 0; width: auto; }
+    .btn-excluir { background: #d93025; padding: 6px 10px; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <h2>Chamados de Serviço — CRUD Completo (V3)</h2>
+  
+  <div class="form-box">
+    <input type="text" id="nome" placeholder="Descrição do chamado (ex: Troca de teclado)" required>
+    
+    <select id="status">
+      <option value="Em aberto">Em aberto</option>
+      <option value="Em progresso">Em progresso</option>
+      <option value="Agendado">Agendado</option>
+      <option value="Concluído">Concluído</option>
+      <option value="Cancelado">Cancelado</option>
+    </select>
+
+    <input type="password" id="token" placeholder="Chave de segurança (Token) para criar, editar ou excluir" required>
+    
+    <button onclick="criarChamado()">Registrar Chamado</button>
+  </div>
+  <p id="resposta"></p>
+
+  <hr>
+
+  <h3>Chamados Registrados</h3>
+  <button class="btn-secundario" onclick="carregarDados()">Atualizar Lista</button>
+  <ul id="lista-sistemas"></ul>
+
+  <script>
+    // COLE A NOVA URL /exec DA PLANILHA "Teste Dev v3" AQUI:
+    const URL_API = "https://script.google.com/macros/s/AKfycbzyuS1IiX9zEcg6etcWStRo6prAvPCwKyILy29zmBeE2fgnAL1__db6jT01eGqOM0p2Cw/exec";
+
+    // Função auxiliar para enviar qualquer ação (criar, atualizar, excluir)
+    async function enviarRequisicao(payload, mensagemFeedback) {
+      const token = document.getElementById("token").value;
+      const msg = document.getElementById("resposta");
+
+      if (!token) {
+        alert("Digite a chave de segurança (Token) no campo acima antes de fazer alterações!");
+        return false;
+      }
+
+      msg.innerText = mensagemFeedback;
+      payload.token = token; // Anexa o token em todas as operações
+
+      await fetch(URL_API, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      msg.innerText = "✅ Sincronizado com a planilha!";
+      setTimeout(carregarDados, 1500);
+      return true;
+    }
+
+    // 1. CREATE
+    async function criarChamado() {
+      const nome = document.getElementById("nome").value;
+      const status = document.getElementById("status").value;
+      if (!nome) return alert("Digite a descrição do chamado!");
+
+      const ok = await enviarRequisicao(
+        { acao: "criar", nome: nome, status: status },
+        "Registrando novo chamado..."
+      );
+      if (ok) document.getElementById("nome").value = "";
+    }
+
+    // 2. UPDATE (Disparado quando você muda o seletor de um item da lista)
+    async function atualizarStatus(linha, novoStatus) {
+      await enviarRequisicao(
+        { acao: "atualizar", linha: linha, status: novoStatus },
+        `Atualizando linha ${linha} para "${novoStatus}"...`
+      );
+    }
+
+    // 3. DELETE (Disparado pelo botão Excluir)
+    async function excluirChamado(linha, nome) {
+      if (!confirm(`Tem certeza que deseja excluir "${nome}" da planilha?`)) return;
+      
+      await enviarRequisicao(
+        { acao: "excluir", linha: linha },
+        `Excluindo "${nome}"...`
+      );
+    }
+
+    // 4. READ
+    async function carregarDados() {
+      const ul = document.getElementById("lista-sistemas");
+      ul.innerHTML = "<li>Carregando chamados...</li>";
+
+      try {
+        const resposta = await fetch(URL_API, { method: "GET", redirect: "follow" });
+        const dados = await resposta.json();
+
+        ul.innerHTML = "";
+        if (dados.length === 0) {
+          ul.innerHTML = "<li>Nenhum chamado registrado ainda.</li>";
+          return;
+        }
+
+        const opcoesStatus = ["Em aberto", "Em progresso", "Agendado", "Concluído", "Cancelado"];
+
+        dados.forEach(item => {
+          // Monta as opções do seletor marcando o status atual como "selected"
+          const optionsHtml = opcoesStatus.map(st => 
+            `<option value="${st}" ${item.status === st ? "selected" : ""}>${st}</option>`
+          ).join("");
+
+          ul.innerHTML += `
+            <li>
+              <strong>${item.nome}</strong>
+              <div class="acoes">
+                <select onchange="atualizarStatus(${item.linha}, this.value)">
+                  ${optionsHtml}
+                </select>
+                <button class="btn-excluir" onclick="excluirChamado(${item.linha}, '${item.nome}')">Excluir</button>
+              </div>
+            </li>`;
+        });
+      } catch (erro) {
+        ul.innerHTML = `<li style="color: #d93025;">Erro ao carregar: ${erro.message}</li>`;
+      }
+    }
+
+    carregarDados();
+  </script>
+
+</body>
+</html>
